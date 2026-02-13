@@ -1,0 +1,403 @@
+/* ============================================
+   Valentine's Day Date — Premium Styles
+   ============================================ */
+
+/* ---------- CSS Custom Properties ---------- */
+:root {
+    --pink-50: #fff0f3;
+    --pink-100: #ffe0e6;
+    --pink-200: #ffc2d1;
+    --pink-400: #ff6b8a;
+    --pink-500: #ff2d55;
+    --pink-600: #e0264b;
+    --pink-700: #c41e3a;
+    --rose-gradient: linear-gradient(135deg, #ff6b8a 0%, #ff2d55 50%, #e0264b 100%);
+    --warm-gradient: linear-gradient(135deg, #fff5f7 0%, #ffe0e6 50%, #ffc2d1 100%);
+    --glass-bg: rgba(255, 255, 255, 0.65);
+    --glass-border: rgba(255, 255, 255, 0.4);
+    --shadow-soft: 0 8px 32px rgba(255, 45, 85, 0.15);
+    --shadow-glow: 0 0 40px rgba(255, 45, 85, 0.25);
+    --font-display: 'Dancing Script', cursive;
+    --font-body: 'Outfit', sans-serif;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+    --radius-pill: 50px;
+    --transition-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- Reset & Base ---------- */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-body);
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--warm-gradient);
+    background-size: 400% 400%;
+    animation: gradientShift 8s ease infinite;
+    position: relative;
+}
+
+@keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+/* ---------- Floating Hearts Background ---------- */
+#hearts-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+
+.floating-heart {
+    position: absolute;
+    bottom: -60px;
+    font-size: 1.5rem;
+    opacity: 0;
+    animation: floatUp var(--duration) var(--delay) ease-in infinite;
+    filter: blur(0.5px);
+    user-select: none;
+}
+
+@keyframes floatUp {
+    0% {
+        opacity: 0;
+        transform: translateY(0) rotate(0deg) scale(0.5);
+    }
+    10% {
+        opacity: 0.7;
+    }
+    90% {
+        opacity: 0.4;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-110vh) rotate(360deg) scale(1.2);
+    }
+}
+
+/* ---------- App Container ---------- */
+#app {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 480px;
+    padding: 1rem;
+}
+
+/* ---------- Card (Glassmorphism) ---------- */
+.card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    padding: 2.5rem 2rem 2rem;
+    text-align: center;
+    box-shadow: var(--shadow-soft);
+    animation: cardEntry 0.8s var(--transition-bounce) both;
+    position: relative;
+    overflow: hidden;
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 20%, rgba(255, 107, 138, 0.08) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+@keyframes cardEntry {
+    0% {
+        opacity: 0;
+        transform: translateY(40px) scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ---------- GIF Image ---------- */
+.gif-wrap {
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 1.5rem;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--pink-200);
+    box-shadow: 0 4px 20px rgba(255, 45, 85, 0.2);
+    animation: pulse-ring 2s ease-in-out infinite;
+    position: relative;
+}
+
+.gif-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@keyframes pulse-ring {
+    0%, 100% {
+        box-shadow: 0 4px 20px rgba(255, 45, 85, 0.2), 0 0 0 0 rgba(255, 45, 85, 0.3);
+    }
+    50% {
+        box-shadow: 0 4px 20px rgba(255, 45, 85, 0.2), 0 0 0 12px rgba(255, 45, 85, 0);
+    }
+}
+
+/* ---------- Typography ---------- */
+.title {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    color: var(--pink-500);
+    margin-bottom: 0.25rem;
+    line-height: 1.2;
+    text-shadow: 0 2px 8px rgba(255, 45, 85, 0.15);
+}
+
+.subtitle {
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--pink-400);
+    margin-bottom: 2rem;
+    opacity: 0.85;
+}
+
+/* ---------- Buttons ---------- */
+.btn-row {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    position: relative;
+    min-height: 56px;
+}
+
+.btn {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 1.05rem;
+    padding: 14px 36px;
+    border: none;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: transform 0.25s var(--transition-bounce),
+                box-shadow 0.25s ease;
+    letter-spacing: 0.3px;
+    position: relative;
+    outline: none;
+}
+
+.btn-yes {
+    background: var(--rose-gradient);
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(255, 45, 85, 0.4);
+}
+
+.btn-yes:hover {
+    transform: scale(1.08);
+    box-shadow: 0 6px 25px rgba(255, 45, 85, 0.5);
+}
+
+.btn-yes:active {
+    transform: scale(0.97);
+}
+
+.btn-yes .btn-emoji {
+    display: inline-block;
+    margin-left: 6px;
+    animation: heartBeat 1s ease-in-out infinite;
+}
+
+@keyframes heartBeat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.25); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.15); }
+    60% { transform: scale(1); }
+}
+
+.btn-no {
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--pink-600);
+    border: 2px solid var(--pink-200);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    transition: transform 0.15s ease, left 0.3s var(--transition-bounce), top 0.3s var(--transition-bounce);
+    z-index: 20;
+    user-select: none;
+}
+
+.btn-no.dodging {
+    position: fixed !important;
+}
+
+/* ---------- No-counter hint ---------- */
+.dodge-hint {
+    margin-top: 1rem;
+    font-size: 0.82rem;
+    color: var(--pink-400);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    font-style: italic;
+}
+
+.dodge-hint.visible {
+    opacity: 1;
+}
+
+/* ---------- YES / Congratulations Screen ---------- */
+.congrats-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid var(--glass-border);
+    border-radius: var(--radius-xl);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    box-shadow: var(--shadow-glow);
+    animation: congratsEntry 0.9s var(--transition-bounce) both;
+    position: relative;
+    overflow: hidden;
+}
+
+@keyframes congratsEntry {
+    0% {
+        opacity: 0;
+        transform: scale(0.5) rotate(-5deg);
+    }
+    60% {
+        transform: scale(1.05) rotate(1deg);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+.congrats-title {
+    font-family: var(--font-display);
+    font-size: 2.6rem;
+    color: var(--pink-500);
+    margin-bottom: 0.3rem;
+    text-shadow: 0 2px 10px rgba(255, 45, 85, 0.2);
+}
+
+.congrats-sub {
+    font-size: 1.1rem;
+    color: var(--pink-600);
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+}
+
+.congrats-gif {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 1.5rem;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(255, 45, 85, 0.2);
+}
+
+.congrats-gif img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.congrats-msg {
+    font-size: 1rem;
+    color: #555;
+    line-height: 1.6;
+    padding: 0 0.5rem;
+}
+
+.congrats-msg strong {
+    color: var(--pink-500);
+}
+
+.date-info {
+    margin-top: 1.5rem;
+    padding: 1rem 1.2rem;
+    background: rgba(255, 45, 85, 0.07);
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 45, 85, 0.12);
+}
+
+.date-info p {
+    font-size: 0.92rem;
+    color: var(--pink-700);
+    margin: 0.3rem 0;
+}
+
+.date-info .emoji-label {
+    margin-right: 6px;
+}
+
+/* ---------- Confetti Canvas ---------- */
+#confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+}
+
+/* ---------- Sparkle on card ---------- */
+.sparkle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--pink-400);
+    border-radius: 50%;
+    animation: sparkle 1.6s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes sparkle {
+    0%, 100% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 520px) {
+    #app {
+        padding: 0.75rem;
+    }
+    .card, .congrats-card {
+        padding: 2rem 1.25rem;
+        border-radius: var(--radius-lg);
+    }
+    .title {
+        font-size: 1.8rem;
+    }
+    .gif-wrap {
+        width: 150px;
+        height: 150px;
+    }
+    .congrats-title {
+        font-size: 2rem;
+    }
+    .congrats-gif {
+        width: 160px;
+        height: 160px;
+    }
+}
