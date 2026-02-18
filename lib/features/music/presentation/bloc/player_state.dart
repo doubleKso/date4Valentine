@@ -39,11 +39,11 @@ class PlayerBlocState extends Equatable {
 
   @override
   List<Object?> get props => [
-        currentTrack,
-        isPlaying,
-        isBuffering,
-        position,
-        duration,
-        errorMessage,
-      ];
+    currentTrack,
+    isPlaying,
+    isBuffering,
+    position,
+    duration,
+    errorMessage,
+  ];
 }

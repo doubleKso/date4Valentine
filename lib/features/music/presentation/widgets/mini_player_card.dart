@@ -53,10 +53,8 @@ class MiniPlayerCard extends StatelessWidget {
                           track.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         Text(
                           track.artist,
@@ -81,9 +79,9 @@ class MiniPlayerCard extends StatelessWidget {
                         foregroundColor: Theme.of(context).colorScheme.primary,
                       ),
                       onPressed: () {
-                        context
-                            .read<PlayerBloc>()
-                            .add(const PlayerTogglePlayPausePressed());
+                        context.read<PlayerBloc>().add(
+                          const PlayerTogglePlayPausePressed(),
+                        );
                       },
                       icon: Icon(
                         state.isPlaying
@@ -96,8 +94,9 @@ class MiniPlayerCard extends StatelessWidget {
               SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   trackHeight: 3,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 6),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 6,
+                  ),
                 ),
                 child: Slider(
                   value: totalMs <= 0 ? 0 : currentMs,
@@ -106,9 +105,11 @@ class MiniPlayerCard extends StatelessWidget {
                   onChanged: totalMs <= 0
                       ? null
                       : (value) {
-                          context
-                              .read<PlayerBloc>()
-                              .add(PlayerSeekRequested(Duration(milliseconds: value.toInt())));
+                          context.read<PlayerBloc>().add(
+                            PlayerSeekRequested(
+                              Duration(milliseconds: value.toInt()),
+                            ),
+                          );
                         },
                 ),
               ),

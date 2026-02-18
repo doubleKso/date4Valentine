@@ -7,10 +7,22 @@ class TrackTile extends StatelessWidget {
     super.key,
     required this.track,
     required this.onTap,
+    this.onFavoriteTap,
+    this.onAddToPlaylistTap,
+    this.onDownloadTap,
+    this.isFavorite = false,
+    this.isDownloaded = false,
+    this.downloadProgress,
   });
 
   final Track track;
   final VoidCallback onTap;
+  final VoidCallback? onFavoriteTap;
+  final VoidCallback? onAddToPlaylistTap;
+  final VoidCallback? onDownloadTap;
+  final bool isFavorite;
+  final bool isDownloaded;
+  final double? downloadProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +48,8 @@ class TrackTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -52,28 +64,60 @@ class TrackTile extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         _Pill(
-                          label: track.source == TrackSource.online
-                              ? 'Online'
-                              : 'Offline',
-                          color: track.source == TrackSource.online
-                              ? colorScheme.primary
-                              : colorScheme.tertiary,
+                          label: _sourceLabel(track.source),
+                          color: _sourceColor(colorScheme, track.source),
                         ),
                         _Pill(
                           label: _formatDuration(track.duration),
                           color: colorScheme.secondary,
                         ),
+                        if (isDownloaded)
+                          _Pill(
+                            label: 'Saved Offline',
+                            color: colorScheme.primary,
+                          ),
                       ],
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.play_circle_fill_rounded, color: colorScheme.primary),
+              const SizedBox(width: 8),
+              _TrackActions(
+                onFavoriteTap: onFavoriteTap,
+                onAddToPlaylistTap: onAddToPlaylistTap,
+                onDownloadTap: onDownloadTap,
+                isFavorite: isFavorite,
+                isDownloaded: isDownloaded,
+                downloadProgress: downloadProgress,
+                primaryColor: colorScheme.primary,
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  String _sourceLabel(TrackSource source) {
+    switch (source) {
+      case TrackSource.online:
+        return 'Online';
+      case TrackSource.device:
+        return 'Device';
+      case TrackSource.downloaded:
+        return 'Downloaded';
+    }
+  }
+
+  Color _sourceColor(ColorScheme scheme, TrackSource source) {
+    switch (source) {
+      case TrackSource.online:
+        return scheme.primary;
+      case TrackSource.device:
+        return scheme.tertiary;
+      case TrackSource.downloaded:
+        return scheme.secondary;
+    }
   }
 
   String _formatDuration(Duration duration) {
@@ -87,6 +131,82 @@ class TrackTile extends StatelessWidget {
     }
 
     return '$mins:$secs';
+  }
+}
+
+class _TrackActions extends StatelessWidget {
+  const _TrackActions({
+    required this.onFavoriteTap,
+    required this.onAddToPlaylistTap,
+    required this.onDownloadTap,
+    required this.isFavorite,
+    required this.isDownloaded,
+    required this.downloadProgress,
+    required this.primaryColor,
+  });
+
+  final VoidCallback? onFavoriteTap;
+  final VoidCallback? onAddToPlaylistTap;
+  final VoidCallback? onDownloadTap;
+  final bool isFavorite;
+  final bool isDownloaded;
+  final double? downloadProgress;
+  final Color primaryColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDownloading = downloadProgress != null;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.play_circle_fill_rounded, color: primaryColor),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: isFavorite ? 'Unfavorite' : 'Add favorite',
+              visualDensity: VisualDensity.compact,
+              onPressed: onFavoriteTap,
+              icon: Icon(
+                isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                color: isFavorite ? Colors.redAccent : primaryColor,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Add to playlist',
+              visualDensity: VisualDensity.compact,
+              onPressed: onAddToPlaylistTap,
+              icon: Icon(Icons.playlist_add_rounded, color: primaryColor),
+            ),
+            if (isDownloading)
+              SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(
+                  value: downloadProgress,
+                  strokeWidth: 2.4,
+                ),
+              )
+            else
+              IconButton(
+                tooltip: isDownloaded ? 'Downloaded' : 'Download',
+                visualDensity: VisualDensity.compact,
+                onPressed: isDownloaded ? null : onDownloadTap,
+                icon: Icon(
+                  isDownloaded
+                      ? Icons.check_circle_rounded
+                      : Icons.download_rounded,
+                  color: isDownloaded ? Colors.green : primaryColor,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -148,9 +268,9 @@ class _Pill extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-            ),
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

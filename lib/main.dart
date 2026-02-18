@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 
 import 'core/di/injection.dart';
 import 'core/theme/app_theme.dart';
@@ -9,6 +10,11 @@ import 'features/music/presentation/pages/music_home_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.example.date_4_valentine.audio',
+    androidNotificationChannelName: 'JAMJAR Playback',
+    androidNotificationOngoing: true,
+  );
   await configureDependencies();
   runApp(const SugarBeatsApp());
 }

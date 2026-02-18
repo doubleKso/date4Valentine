@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart' as just_audio;
@@ -14,9 +15,9 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerBlocState> {
   PlayerBloc({
     required just_audio.AudioPlayer audioPlayer,
     required ResolvePlayableStreamUrl resolvePlayableStreamUrl,
-  })  : _audioPlayer = audioPlayer,
-        _resolvePlayableStreamUrl = resolvePlayableStreamUrl,
-        super(const PlayerBlocState()) {
+  }) : _audioPlayer = audioPlayer,
+       _resolvePlayableStreamUrl = resolvePlayableStreamUrl,
+       super(const PlayerBlocState()) {
     on<PlayerTrackRequested>(_onTrackRequested);
     on<PlayerTogglePlayPausePressed>(_onTogglePlayPause);
     on<PlayerSeekRequested>(_onSeekRequested);
@@ -66,7 +67,19 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerBlocState> {
         throw Exception('Unable to play this track. Source is missing.');
       }
 
-      await _audioPlayer.setAudioSource(just_audio.AudioSource.uri(sourceUri));
+      await _audioPlayer.setAudioSource(
+        just_audio.AudioSource.uri(
+          sourceUri,
+          tag: MediaItem(
+            id: playableTrack.id,
+            title: playableTrack.title,
+            artist: playableTrack.artist,
+            album: playableTrack.album ?? 'JAMJAR',
+            artUri: Uri.tryParse(playableTrack.thumbnailUrl ?? ''),
+          ),
+        ),
+      );
+
       await _audioPlayer.play();
 
       emit(
@@ -90,7 +103,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerBlocState> {
   }
 
   Future<Track> _resolveTrackForPlayback(Track track) async {
-    if (track.source == TrackSource.offline) {
+    if (track.source != TrackSource.online) {
       return track;
     }
 
@@ -107,7 +120,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerBlocState> {
   }
 
   Uri? _toUri(Track track) {
-    if (track.source == TrackSource.offline) {
+    if (track.source != TrackSource.online) {
       final localPath = track.localPath;
       if (localPath == null || localPath.isEmpty) {
         return null;
@@ -168,7 +181,8 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerBlocState> {
     emit(
       state.copyWith(
         isPlaying: event.playerState.playing,
-        isBuffering: processingState == just_audio.ProcessingState.loading ||
+        isBuffering:
+            processingState == just_audio.ProcessingState.loading ||
             processingState == just_audio.ProcessingState.buffering,
       ),
     );

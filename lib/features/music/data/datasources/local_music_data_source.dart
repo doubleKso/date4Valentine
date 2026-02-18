@@ -28,7 +28,8 @@ class LocalMusicDataSource {
             artist: song.artist ?? 'Unknown artist',
             duration: Duration(milliseconds: song.duration ?? 0),
             localPath: song.data,
-            source: TrackSource.offline,
+            album: song.album,
+            source: TrackSource.device,
           ),
         )
         .toList();

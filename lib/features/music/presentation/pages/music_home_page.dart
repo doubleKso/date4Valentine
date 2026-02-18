@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../domain/entities/playlist.dart';
 import '../../domain/entities/track.dart';
 import '../bloc/music_library_bloc.dart';
 import '../bloc/player_bloc.dart';
@@ -32,49 +33,215 @@ class _MusicHomePageState extends State<MusicHomePage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFFFFF7F4), Color(0xFFFFEEF6), Color(0xFFFFF9E7)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+      length: 3,
+      child: BlocListener<MusicLibraryBloc, MusicLibraryState>(
+        listenWhen: (previous, current) =>
+            previous.errorMessage != current.errorMessage ||
+            previous.infoMessage != current.infoMessage,
+        listener: (context, state) {
+          final message = state.errorMessage ?? state.infoMessage;
+          if (message == null || message.isEmpty) {
+            return;
+          }
+
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(message)));
+          context.read<MusicLibraryBloc>().add(
+            const MusicLibraryMessageConsumed(),
+          );
+        },
+        child: Scaffold(
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xFFFFF7F4),
+                  Color(0xFFFFEEF6),
+                  Color(0xFFFFF9E7),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+            child: SafeArea(
+              child: Column(
+                children: [
+                  _Header(
+                    searchController: _searchController,
+                    onCreatePlaylistTap: () =>
+                        _showCreatePlaylistDialog(context),
+                  ),
+                  const SizedBox(height: 12),
+                  const _TopTabBar(),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: BlocBuilder<MusicLibraryBloc, MusicLibraryState>(
+                      builder: (context, state) {
+                        return TabBarView(
+                          children: [
+                            _OnlineTab(
+                              state: state,
+                              onAddToPlaylistTap: (track) {
+                                _showAddToPlaylistSheet(
+                                  context: context,
+                                  track: track,
+                                  playlists: state.playlists,
+                                );
+                              },
+                            ),
+                            _OfflineTab(
+                              state: state,
+                              onAddToPlaylistTap: (track) {
+                                _showAddToPlaylistSheet(
+                                  context: context,
+                                  track: track,
+                                  playlists: state.playlists,
+                                );
+                              },
+                            ),
+                            _LibraryTab(
+                              state: state,
+                              onAddToPlaylistTap: (track) {
+                                _showAddToPlaylistSheet(
+                                  context: context,
+                                  track: track,
+                                  playlists: state.playlists,
+                                );
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          child: SafeArea(
+          bottomNavigationBar: const MiniPlayerCard(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCreatePlaylistDialog(BuildContext context) async {
+    final controller = TextEditingController();
+    final shouldCreate =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) {
+            return AlertDialog(
+              title: const Text('Create Playlist'),
+              content: TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: const InputDecoration(hintText: 'Playlist name'),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  Navigator.of(dialogContext).pop(true);
+                },
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop(true);
+                  },
+                  child: const Text('Create'),
+                ),
+              ],
+            );
+          },
+        ) ??
+        false;
+
+    final name = controller.text.trim();
+    if (!context.mounted || !shouldCreate || name.isEmpty) {
+      return;
+    }
+
+    context.read<MusicLibraryBloc>().add(MusicLibraryPlaylistCreated(name));
+  }
+
+  Future<void> _showAddToPlaylistSheet({
+    required BuildContext context,
+    required Track track,
+    required List<Playlist> playlists,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        if (playlists.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(20),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Header(searchController: _searchController),
-                const SizedBox(height: 12),
-                const _TopTabBar(),
+                const Text(
+                  'No playlists yet',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 8),
-                Expanded(
-                  child: BlocBuilder<MusicLibraryBloc, MusicLibraryState>(
-                    builder: (context, state) {
-                      return TabBarView(
-                        children: [
-                          _OnlineTab(state: state),
-                          _OfflineTab(state: state),
-                        ],
-                      );
-                    },
-                  ),
+                const Text('Create one first, then add tracks from search.'),
+                const SizedBox(height: 14),
+                FilledButton.tonal(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    _showCreatePlaylistDialog(context);
+                  },
+                  child: const Text('Create Playlist'),
                 ),
               ],
             ),
-          ),
-        ),
-        bottomNavigationBar: const MiniPlayerCard(),
-      ),
+          );
+        }
+
+        return ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 6),
+              child: Text(
+                'Add to playlist',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            for (final playlist in playlists)
+              ListTile(
+                leading: const Icon(Icons.queue_music_rounded),
+                title: Text(playlist.name),
+                subtitle: Text('${playlist.tracks.length} tracks'),
+                onTap: () {
+                  context.read<MusicLibraryBloc>().add(
+                    MusicLibraryTrackAddedToPlaylist(
+                      playlistId: playlist.id,
+                      track: track,
+                    ),
+                  );
+                  Navigator.pop(sheetContext);
+                },
+              ),
+          ],
+        );
+      },
     );
   }
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.searchController});
+  const _Header({
+    required this.searchController,
+    required this.onCreatePlaylistTap,
+  });
 
   final TextEditingController searchController;
+  final VoidCallback onCreatePlaylistTap;
 
   @override
   Widget build(BuildContext context) {
@@ -83,14 +250,25 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'BopBox',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'JAMJAR',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: onCreatePlaylistTap,
+                icon: const Icon(Icons.playlist_add_circle_rounded),
+                label: const Text('Playlist'),
+              ),
+            ],
           ),
           Text(
-            'Online from YouTube + Offline downloads',
+            'High quality downloads + favorites + playlists + background controls',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 14),
@@ -106,7 +284,7 @@ class _Header extends StatelessWidget {
                     );
                   },
                   decoration: InputDecoration(
-                    hintText: 'Search YouTube Music style tracks',
+                    hintText: 'Search YouTube tracks to stream/download',
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: IconButton(
                       onPressed: () {
@@ -162,7 +340,8 @@ class _TopTabBar extends StatelessWidget {
         unselectedLabelColor: colorScheme.primary,
         tabs: const [
           Tab(text: 'Online'),
-          Tab(text: 'Downloaded'),
+          Tab(text: 'Offline'),
+          Tab(text: 'Library'),
         ],
       ),
     );
@@ -170,9 +349,10 @@ class _TopTabBar extends StatelessWidget {
 }
 
 class _OnlineTab extends StatelessWidget {
-  const _OnlineTab({required this.state});
+  const _OnlineTab({required this.state, required this.onAddToPlaylistTap});
 
   final MusicLibraryState state;
+  final ValueChanged<Track> onAddToPlaylistTap;
 
   @override
   Widget build(BuildContext context) {
@@ -184,27 +364,34 @@ class _OnlineTab extends StatelessWidget {
     if (tracks.isEmpty) {
       return const _EmptyState(
         icon: Icons.travel_explore_rounded,
-        title: 'Search for a song online',
-        subtitle: 'Type keywords above and tap Go.',
+        title: 'Search for music',
+        subtitle: 'Find tracks online, stream them, or download for offline.',
       );
     }
 
-    return _TrackList(tracks: tracks);
+    return _TrackList(
+      tracks: tracks,
+      state: state,
+      onAddToPlaylistTap: onAddToPlaylistTap,
+    );
   }
 }
 
 class _OfflineTab extends StatelessWidget {
-  const _OfflineTab({required this.state});
+  const _OfflineTab({required this.state, required this.onAddToPlaylistTap});
 
   final MusicLibraryState state;
+  final ValueChanged<Track> onAddToPlaylistTap;
 
   @override
   Widget build(BuildContext context) {
-    if (state.isLoadingOffline) {
+    if (state.isLoadingOffline || state.isLoadingCollections) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (state.permissionDenied) {
+    if (state.permissionDenied &&
+        state.offlineTracks.isEmpty &&
+        state.downloadedTracks.isEmpty) {
       return _PermissionState(
         onRetry: () {
           context.read<MusicLibraryBloc>().add(
@@ -214,13 +401,16 @@ class _OfflineTab extends StatelessWidget {
       );
     }
 
-    if (state.offlineTracks.isEmpty) {
+    if (state.downloadedTracks.isEmpty && state.offlineTracks.isEmpty) {
       return _EmptyState(
         icon: Icons.download_for_offline_outlined,
-        title: 'No downloaded music found',
-        subtitle: 'Place music files on your device, then tap refresh.',
+        title: 'No offline music found',
+        subtitle: 'Download from online search or add songs on your device.',
         action: FilledButton.tonal(
           onPressed: () {
+            context.read<MusicLibraryBloc>().add(
+              const MusicLibraryCollectionsRefreshRequested(),
+            );
             context.read<MusicLibraryBloc>().add(
               const MusicLibraryOfflineRefreshRequested(),
             );
@@ -230,14 +420,203 @@ class _OfflineTab extends StatelessWidget {
       );
     }
 
-    return _TrackList(tracks: state.offlineTracks);
+    return RefreshIndicator(
+      onRefresh: () async {
+        context.read<MusicLibraryBloc>().add(
+          const MusicLibraryCollectionsRefreshRequested(),
+        );
+        context.read<MusicLibraryBloc>().add(
+          const MusicLibraryOfflineRefreshRequested(),
+        );
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        children: [
+          if (state.downloadedTracks.isNotEmpty) ...[
+            Text(
+              'Downloaded in App (${state.downloadedTracks.length})',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            ...state.downloadedTracks.map(
+              (track) => TrackTile(
+                track: track,
+                isFavorite: state.isTrackFavorite(track),
+                isDownloaded: true,
+                onTap: () {
+                  context.read<PlayerBloc>().add(PlayerTrackRequested(track));
+                },
+                onFavoriteTap: () {
+                  context.read<MusicLibraryBloc>().add(
+                    MusicLibraryFavoriteToggled(track),
+                  );
+                },
+                onAddToPlaylistTap: () => onAddToPlaylistTap(track),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (state.offlineTracks.isNotEmpty) ...[
+            Text(
+              'Device Library (${state.offlineTracks.length})',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            ...state.offlineTracks.map(
+              (track) => TrackTile(
+                track: track,
+                isFavorite: state.isTrackFavorite(track),
+                isDownloaded: false,
+                onTap: () {
+                  context.read<PlayerBloc>().add(PlayerTrackRequested(track));
+                },
+                onFavoriteTap: () {
+                  context.read<MusicLibraryBloc>().add(
+                    MusicLibraryFavoriteToggled(track),
+                  );
+                },
+                onAddToPlaylistTap: () => onAddToPlaylistTap(track),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LibraryTab extends StatelessWidget {
+  const _LibraryTab({required this.state, required this.onAddToPlaylistTap});
+
+  final MusicLibraryState state;
+  final ValueChanged<Track> onAddToPlaylistTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.favoriteTracks.isEmpty && state.playlists.isEmpty) {
+      return const _EmptyState(
+        icon: Icons.library_music_rounded,
+        title: 'Your library is empty',
+        subtitle:
+            'Favorite tracks and create playlists to build your collection.',
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      children: [
+        Text(
+          'Favorites (${state.favoriteTracks.length})',
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        if (state.favoriteTracks.isEmpty)
+          const _InlineHint(text: 'No favorite tracks yet.')
+        else
+          ...state.favoriteTracks.map(
+            (track) => TrackTile(
+              track: track,
+              isFavorite: true,
+              isDownloaded: state.isTrackDownloaded(track),
+              downloadProgress: state.isDownloadingTrack(track.id)
+                  ? state.downloadProgressFor(track.id)
+                  : null,
+              onTap: () {
+                context.read<PlayerBloc>().add(PlayerTrackRequested(track));
+              },
+              onFavoriteTap: () {
+                context.read<MusicLibraryBloc>().add(
+                  MusicLibraryFavoriteToggled(track),
+                );
+              },
+              onAddToPlaylistTap: () => onAddToPlaylistTap(track),
+              onDownloadTap: track.source == TrackSource.online
+                  ? () {
+                      context.read<MusicLibraryBloc>().add(
+                        MusicLibraryDownloadRequested(track),
+                      );
+                    }
+                  : null,
+            ),
+          ),
+        const SizedBox(height: 12),
+        Text(
+          'Playlists (${state.playlists.length})',
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        if (state.playlists.isEmpty)
+          const _InlineHint(text: 'No playlists created yet.')
+        else
+          ...state.playlists.map(
+            (playlist) => Card(
+              child: ExpansionTile(
+                title: Text(playlist.name),
+                subtitle: Text('${playlist.tracks.length} tracks'),
+                children: [
+                  if (playlist.tracks.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: _InlineHint(text: 'No tracks in this playlist.'),
+                    ),
+                  for (final track in playlist.tracks)
+                    ListTile(
+                      leading: const Icon(Icons.music_note_rounded),
+                      title: Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        track.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Remove from playlist',
+                        onPressed: () {
+                          context.read<MusicLibraryBloc>().add(
+                            MusicLibraryTrackRemovedFromPlaylist(
+                              playlistId: playlist.id,
+                              trackId: track.id,
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.delete_outline_rounded),
+                      ),
+                      onTap: () {
+                        context.read<PlayerBloc>().add(
+                          PlayerTrackRequested(track),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
 class _TrackList extends StatelessWidget {
-  const _TrackList({required this.tracks});
+  const _TrackList({
+    required this.tracks,
+    required this.state,
+    required this.onAddToPlaylistTap,
+  });
 
   final List<Track> tracks;
+  final MusicLibraryState state;
+  final ValueChanged<Track> onAddToPlaylistTap;
 
   @override
   Widget build(BuildContext context) {
@@ -246,11 +625,30 @@ class _TrackList extends StatelessWidget {
       itemCount: tracks.length,
       itemBuilder: (context, index) {
         final track = tracks[index];
+
         return TrackTile(
           track: track,
+          isFavorite: state.isTrackFavorite(track),
+          isDownloaded: state.isTrackDownloaded(track),
+          downloadProgress: state.isDownloadingTrack(track.id)
+              ? state.downloadProgressFor(track.id)
+              : null,
           onTap: () {
             context.read<PlayerBloc>().add(PlayerTrackRequested(track));
           },
+          onFavoriteTap: () {
+            context.read<MusicLibraryBloc>().add(
+              MusicLibraryFavoriteToggled(track),
+            );
+          },
+          onAddToPlaylistTap: () => onAddToPlaylistTap(track),
+          onDownloadTap: track.source == TrackSource.online
+              ? () {
+                  context.read<MusicLibraryBloc>().add(
+                    MusicLibraryDownloadRequested(track),
+                  );
+                }
+              : null,
         );
       },
     );
@@ -274,6 +672,17 @@ class _PermissionState extends StatelessWidget {
         child: const Text('Retry Permission'),
       ),
     );
+  }
+}
+
+class _InlineHint extends StatelessWidget {
+  const _InlineHint({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: Theme.of(context).textTheme.bodyMedium);
   }
 }
 
